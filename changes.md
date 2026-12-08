@@ -1,283 +1,489 @@
-# Football Database — Implementation Changelog
-
-**Course:** COMP 3380  
-**Group:** 20  
-**Project:** Football Database
-
 ---
 
-## 1. Java Project Structure
+## 24. Aviary Compilation and Execution Testing
 
-- Migrated the application to a Maven project.
-- Organized Java source files into the standard Maven directory structure.
-- Separated command-line interaction from database operations.
-- Implemented `Main.java` for command handling and input validation.
-- Implemented `MyDatabase.java` for database connectivity and operations.
-- Configured Java 17.
-- Added Microsoft SQL Server and SQLite JDBC dependencies.
-- Updated the `Makefile` to use Maven.
+Cloned the project repository into the University of Manitoba Aviary environment and tested the revised build, data preparation and execution process.
 
-## 2. Database Connection
+The application was compiled using the bundled JDBC libraries without requiring Maven or additional software installation.
 
-- Migrated the primary database connection from SQLite to Microsoft SQL Server.
-- Configured connectivity to the university's Uranium database server.
-- Connected to the `cs3380` database.
-- Used the `thannio` schema for database tables.
-- Externalized database credentials using environment variables:
-    - `DB_USER`
-    - `DB_PASSWORD`
-- Implemented proper database connection closing.
-- Added connection success and failure handling.
-
-## 3. Data Cleaning and Preparation
-
-- Examined the original SQLite dataset.
-- Investigated duplicate records and candidate key violations.
-- Removed duplicate records from `Team_Attributes`.
-- Normalized inconsistent date formats in:
-    - `Player`
-    - `Match`
-    - `Player_Attributes`
-    - `Team_Attributes`
-- Investigated compatibility between SQLite and SQL Server data types.
-- Created `validation.db` as the cleaned local SQLite database.
-- Created `prepare_data.sql` to automate the cleaning process.
-- Preserved the original dataset without modifying it.
-
-## 4. SQL Server Schema
-
-- Created `new_schema.sql`.
-- Adapted SQLite table definitions to Microsoft SQL Server.
-- Converted data types to SQL Server-compatible types.
-- Defined primary and foreign key constraints.
-- Established table creation and insertion order based on foreign key dependencies.
-- Successfully created all 12 relational tables on Uranium.
-
-## 5. Database Population
-
-- Established a separate SQLite connection for reading source data.
-- Implemented data transfer from SQLite to SQL Server.
-- Used JDBC prepared statements for record insertion.
-- Implemented batch insertion to improve population efficiency.
-- Inserted parent records before dependent records.
-- Implemented transactional population and rollback handling.
-- Added population progress messages.
-- Added duplicate population prevention.
-- Successfully populated all 12 SQL Server tables.
-
-## 6. SQL Query Migration
-
-Migrated the analytical queries from SQLite SQL to Transact-SQL (T-SQL).
-
-### Syntax and Compatibility Changes
-
-| SQLite | Microsoft SQL Server |
+| Operation | Result |
 |---|---|
-| `LIMIT` | `TOP` |
-| `strftime()` | SQL Server date functions |
-| `GROUP_CONCAT()` | `STUFF()` and `FOR XML PATH` |
-| Unqualified table names | Schema-qualified table names |
-| SQLite numeric conversions | SQL Server numeric conversions |
-
-Additional changes:
-
-- Adapted aggregate functions and numeric calculations.
-- Used prepared statements for configurable query parameters.
-- Qualified physical table references using the `thannio` schema.
-- Preserved the analytical objectives of the original queries.
-
-## 7. Analytical Query Improvements
-
-### Query 1 — Height and Dribbling
-
-**Command:** `dr`
-
-- Adapted player attribute aggregation to SQL Server.
-- Preserved player height categories.
-- Used decimal conversion for average calculations.
-- Successfully tested the query.
-
-### Query 2 — Late Goals
-
-**Command:** `lg <minute> <limit>`
-
-- Adapted the query to T-SQL.
-- Preserved the configurable minimum minute.
-- Preserved the configurable result limit.
-- Implemented parameter validation.
-- Successfully tested the query.
-
-### Query 3 — Early Goals
-
-**Command:** `eg <minute> <limit>`
-
-- Adapted the query to T-SQL.
-- Preserved the configurable minute threshold.
-- Preserved the configurable result limit.
-- Implemented parameter validation.
-- Successfully tested the query.
-
-### Query 4 — Undisciplined Players
-
-**Command:** `ud <limit>`
-
-- Adapted string aggregation to the installed SQL Server environment.
-- Replaced unsupported `STRING_AGG()` functionality with `STUFF()` and `FOR XML PATH`.
-- Implemented reusable team-name wrapping functionality.
-- Improved output formatting for players associated with multiple teams.
-- Preserved complete team names without truncating information.
-- Successfully tested the query.
-
-### Query 5 — Best Performing Age Groups
-
-**Command:** `age <minPlayers>`
-
-- Adapted age calculations to SQL Server.
-- Introduced a configurable minimum player threshold.
-- Used `HAVING` to filter age groups based on sample size.
-- Reduced the influence of age groups containing very few players.
-- Updated command-line argument validation.
-- Successfully tested the query.
-
-### Query 6 — Sprint Speed and Goals
-
-**Command:** `sg`
-
-- Adapted the query to T-SQL.
-- Corrected speed category ordering using numeric sorting.
-- Preserved sprint speed categories.
-- Successfully tested the query.
-
-### Query 7 — Chance Creation
-
-**Command:** `cc`
-
-- Adapted team attribute and match aggregations.
-- Qualified SQL Server table references.
-- Successfully tested the query.
-
-### Query 8 — Shots per Goal
-
-**Command:** `spg <minShots> <limit>`
-
-- Adapted the query to T-SQL.
-- Preserved the configurable minimum shots threshold.
-- Added a configurable result limit.
-- Corrected prepared statement parameter ordering.
-- Updated command-line argument validation.
-- Successfully tested the query.
-
-### Query 9 — Bookmaker Accuracy
-
-**Command:** `ba`
-
-- Removed dependency on persistent database views.
-- Replaced view-based calculations with Common Table Expressions (CTEs).
-- Adapted the query to T-SQL.
-- Successfully tested the query.
-
-### Query 10 — Bookmaker Accuracy by League
-
-**Command:** `bl`
-
-- Removed dependency on persistent database views.
-- Replaced view-based calculations with Common Table Expressions (CTEs).
-- Preserved league-level prediction accuracy calculations.
-- Successfully tested the query.
-
-## 8. SQL Server Compatibility Issues
-
-Several compatibility and permission issues were encountered during migration.
-
-| Issue | Solution |
-|---|---|
-| SQLite-specific SQL syntax | Migrated queries to T-SQL |
-| Unsupported `STRING_AGG()` | Used `STUFF()` and `FOR XML PATH` |
-| `CREATE VIEW` permission denied | Replaced persistent views with CTEs |
-| Invalid object names | Explicit schema qualification |
-| Inconsistent date formats | Automated date normalization |
-| Duplicate team attributes | Removed duplicate records |
-| Foreign key deletion restrictions | Deleted records in reverse dependency order |
-| Small analytical sample sizes | Introduced configurable minimum thresholds |
-| Long team names | Implemented multiline output formatting |
-
-## 9. Command-Line Interface
-
-- Implemented interactive command processing.
-- Added command-specific argument validation.
-- Added integer validation.
-- Added positive-number and non-negative-number validation where appropriate.
-- Added usage messages for incorrect commands.
-- Added handling for empty input.
-- Added handling for end-of-input.
-- Implemented an organized help menu.
-- Improved analytical result formatting.
-- Removed temporary diagnostic commands.
-- Implemented proper application termination.
-
-### Database Exploration Commands
-
-| Command | Description |
-|---|---|
-| `h` | Display the help menu |
-| `tables` | List database tables |
-| `describe <table>` | Display table structure |
-| `browse <table> <limit>` | Browse table records |
-| `q` | Exit the application |
-
-## 10. Database Management
-
-### Clear Database
-
-**Command:** `clear`
-
-- Replaced table-dropping operations with `DELETE FROM`.
-- Preserved table definitions and constraints.
-- Implemented reverse foreign key dependency deletion order.
-- Implemented transactional deletion.
-- Added rollback handling.
-- Required explicit `CONFIRM` input before deleting records.
-- Removed obsolete deletion functionality.
-
-### Populate Database
-
-**Command:** `populate`
-
-- Implemented population from the cleaned SQLite database.
-- Preserved foreign key dependency order.
-- Implemented batch insertion and transactions.
-- Added duplicate population prevention.
-- Added progress reporting.
-
-### Verify Database
-
-**Command:** `verify`
-
-- Implemented record count comparisons between SQLite and SQL Server.
-- Added verification for all 12 tables.
-- Added reporting of matching and mismatching record counts.
-- Used verification to confirm successful clearing and repopulation.
-
-## 11. Database Testing and Verification
-
-The following tests were successfully completed during development.
-
-| Test | Status |
-|---|---|
+| Repository cloning | Passed |
+| Bundled JDBC dependency availability | Verified |
+| Compilation using `make build` | Passed |
+| Data preparation using `make prepare` | Passed |
+| Original SQL statements executed | 586,585 |
+| Cleaning SQL statements executed | 7 |
+| SQLite database generation | Passed |
+| Application execution using `make run` | Passed |
 | SQL Server connection | Passed |
-| Creation of all 12 tables | Passed |
-| Initial database population | Passed |
-| Execution of all 10 analytical queries | Passed |
+| Command-line argument validation | Passed |
+| Database exploration | Passed |
 | Record count verification | Passed |
-| Database clearing | Passed |
-| Preservation of table definitions | Passed |
-| Verification of empty SQL Server tables | Passed |
-| Database repopulation | Passed |
-| Record count verification after repopulation | Passed |
-| Analytical query execution after repopulation | Passed |
-| Reproducible data preparation | Passed |
 
-### Final Record Counts
+Additional testing included:
+
+- Switching from the default Tcsh shell to Bash.
+- Configuring database credentials using environment variables.
+- Connecting to the Uranium database server.
+- Executing analytical queries.
+- Testing invalid commands and missing arguments.
+- Testing database exploration commands.
+- Comparing SQLite and SQL Server record counts.
+
+Successfully verified that all 12 SQL Server tables matched their corresponding SQLite record counts.
+
+The total verified record count remained 586,568.
+
+These tests established that the application could be compiled, prepared and executed on Aviary without Maven or the SQLite3 command-line utility.
+
+## 25. Chance Creation Query Correction
+
+During analytical query testing on Aviary, Query 7 (`cc`) encountered a SQL syntax error near the `Team_Goals` Common Table Expression.
+
+Investigation identified an accidental `git` token following the first Common Table Expression.
+
+The issue was resolved by:
+
+- Inspecting the SQL query in `MyDatabase.java`.
+- Identifying the unintended token.
+- Removing the token from the SQL text block.
+- Preserving the original analytical query logic.
+- Committing and pushing the corrected implementation.
+- Retrieving the corrected implementation on Aviary.
+- Re-executing the chance creation query.
+
+The corrected query successfully returned 267 team records.
+
+The large result set highlighted the need for improved result navigation rather than displaying every record simultaneously.
+
+## 26. Reusable Pagination Implementation
+
+Created `Paginator.java` to provide reusable pagination for command-line query results.
+
+The implementation uses Java-based pagination with a fixed page size of 10 logical records.
+
+Query results are retrieved from SQL Server, formatted and stored in a list before being passed to the paginator.
+
+### Pagination Architecture
+
+The pagination process consists of the following steps:
+
+1. Execute the analytical SQL query.
+2. Retrieve records using a JDBC ResultSet.
+3. Format each record as a string.
+4. Store the formatted records in an ArrayList.
+5. Close the JDBC statement and result set.
+6. Pass the formatted records to `Paginator.display()`.
+7. Calculate the total number of pages.
+8. Display the records belonging to the current page.
+9. Process navigation commands.
+10. Return to the main application menu when requested.
+
+This approach separates database operations from result presentation and navigation.
+
+Moving between pages does not require executing the SQL query again.
+
+### Pagination Features
+
+- Maximum of 10 logical records per page.
+- Repeated column headings on every page.
+- Current page number.
+- Total number of pages.
+- Displayed record range.
+- Total result count.
+- Handling of empty result sets.
+- Automatic return to the main menu for single-page results.
+- Shared Scanner instance for command-line input.
+- Validation of navigation commands.
+- Prevention of navigation beyond valid page boundaries.
+- Preservation of user-specified query limits.
+- Preservation of existing result formatting.
+
+### Navigation Commands
+
+| Command | Purpose |
+|---|---|
+| `n` | Navigate to the next page |
+| `p` | Navigate to the previous page |
+| `f` | Navigate to the first page |
+| `l` | Navigate to the last page |
+| `g <page>` | Navigate directly to a specified page |
+| `q` | Return to the main application menu |
+
+### Pagination Calculations
+
+The total number of pages is calculated using integer arithmetic:
+
+```java
+int totalPages = (totalRows + PAGE_SIZE - 1) / PAGE_SIZE;
+```
+
+The starting and ending positions of the current page are calculated using:
+
+```java
+int start = (currentPage - 1) * PAGE_SIZE;
+int end = Math.min(start + PAGE_SIZE, totalRows);
+```
+
+These calculations ensure that incomplete final pages are displayed correctly.
+
+### Initial Pagination Testing
+
+The paginator was initially integrated into Query 7 (`cc`) before being extended to the remaining analytical queries.
+
+The chance creation query returned 267 records, resulting in 27 pages.
+
+| Page | Record Range | Records Displayed |
+|---|---|---:|
+| 1 | 1–10 | 10 |
+| 2 | 11–20 | 10 |
+| 15 | 141–150 | 10 |
+| 26 | 251–260 | 10 |
+| 27 | 261–267 | 7 |
+
+Successfully tested next-page, previous-page, first-page, last-page and direct-page navigation.
+
+Invalid page requests were rejected without terminating the application.
+
+## 27. Analytical Query Pagination Integration
+
+Extended the reusable paginator to all 10 analytical queries.
+
+| Query | Command | Pagination Status |
+|---|---|---|
+| Height and dribbling | `dr` | Passed |
+| Late goals | `lg` | Passed |
+| Early goals | `eg` | Passed |
+| Undisciplined players | `ud` | Passed |
+| Best performing age groups | `age` | Passed |
+| Sprint speed and goals | `sg` | Passed |
+| Chance creation | `cc` | Passed |
+| Shots per goal | `spg` | Passed |
+| Bookmaker accuracy | `ba` | Passed |
+| Bookmaker accuracy by league | `bl` | Passed |
+
+Updated the corresponding methods in `MyDatabase.java` to:
+
+- Accept the shared Scanner instance.
+- Construct reusable column headings.
+- Construct table separators.
+- Store formatted query records in lists.
+- Pass formatted results to `Paginator.display()`.
+- Close JDBC statement and result set resources before displaying paginated results.
+- Preserve existing SQL queries.
+- Preserve prepared statement parameters.
+- Preserve configurable result limits.
+- Preserve existing numeric formatting.
+- Preserve existing null-value handling.
+
+Updated the corresponding method calls in `Main.java` to pass the application's existing Scanner instance.
+
+Removed duplicate Java import statements.
+
+### Updated Analytical Method Signatures
+
+```java
+heightDribbling(Scanner scanner)
+
+lateGoals(int minute, int limit, Scanner scanner)
+
+earlyGoals(int minute, int limit, Scanner scanner)
+
+undisciplinedPlayers(int limit, Scanner scanner)
+
+bestPerformingAge(int minPlayers, Scanner scanner)
+
+speedGoals(Scanner scanner)
+
+chanceCreation(Scanner scanner)
+
+shotsPerGoal(int minShots, int limit, Scanner scanner)
+
+bookmakerAccuracy(Scanner scanner)
+
+bookmakerLeagueAccuracy(Scanner scanner)
+```
+
+### Preservation of Query Limits
+
+Pagination does not replace the existing SQL query limits.
+
+The user-specified limit determines the maximum number of records returned by SQL Server, while the paginator determines how many records are displayed at a time.
+
+For example:
+
+```text
+db > lg 50 25
+```
+
+If 25 records are returned, they are displayed across three pages.
+
+| Page | Records Displayed |
+|---|---|
+| 1 | 1–10 |
+| 2 | 11–20 |
+| 3 | 21–25 |
+
+Existing SQL filtering, aggregation, ordering and parameter handling were preserved.
+
+### Multiline Record Handling
+
+Query 4 (`ud`) required additional handling because players associated with multiple teams may occupy several lines of terminal output.
+
+Used StringBuilder to combine all formatted lines associated with an individual player into a single logical record.
+
+This ensures that:
+
+- Each player counts as one record.
+- Team names remain fully displayed.
+- Individual player records are not split across page boundaries.
+- Full pages contain 10 logical player records.
+- Existing team-name wrapping functionality is preserved.
+
+### Single-Page Results
+
+Queries returning 10 or fewer records automatically return to the main application menu after displaying their results.
+
+This prevents unnecessary navigation prompts for small result sets.
+
+Examples include:
+
+- Height and dribbling categories.
+- Sprint speed categories.
+- Overall bookmaker prediction accuracy.
+- Bookmaker prediction accuracy by league.
+
+## 28. Database Exploration Pagination
+
+Extended the reusable paginator to the database exploration commands.
+
+| Command | Purpose | Status |
+|---|---|---|
+| `tables` | Display accessible database tables | Passed |
+| `describe <table>` | Display table attributes and data types | Passed |
+
+Updated the corresponding methods in `MyDatabase.java`.
+
+```java
+listTables(Scanner scanner)
+
+describeTable(String tableName, Scanner scanner)
+```
+
+Updated the corresponding method calls in `Main.java`.
+
+The table listing displays the 12 project tables across two pages in the tested environment.
+
+| Page | Tables Displayed |
+|---|---:|
+| 1 | 10 |
+| 2 | 2 |
+
+Table descriptions automatically use multiple pages when the number of attributes exceeds the page size.
+
+Preserved existing messages for inaccessible tables and empty results.
+
+The database exploration commands now use the same pagination implementation as the analytical queries.
+
+## 29. Removal of Browse Functionality
+
+Removed the general-purpose table record browsing functionality from the application.
+
+SQL-side pagination was initially considered for browsing large database tables.
+
+However, the decision was made to remove the browse functionality entirely rather than maintain a separate pagination implementation for unrestricted table record exploration.
+
+The following components were removed:
+
+- `browse <table> <limit>` command handling.
+- Browse command help menu entry.
+- `browseTable()` method in `MyDatabase.java`.
+- Unused `findTable()` helper method.
+- Browse command documentation in `README.md`.
+- Browse command usage examples.
+
+Verified that no references to `browse` or `findTable` remained in the Java source files using:
+
+```bash
+grep -inE 'browse|findTable' \
+src/main/java/ca/umanitoba/cs/thannio/*.java
+```
+
+The command returned no results after the obsolete helper method was removed.
+
+Performed a clean compilation and application execution.
+
+Confirmed that the removed command is rejected as an invalid command.
+
+The application retains both table listing and table structure exploration functionality.
+
+Removing the browse functionality did not modify the database schema or stored records.
+
+## 30. Team Attribute Schema Verification
+
+Reviewed nine redundant categorical classification attributes previously excluded from the supplied football dataset.
+
+These attributes describe categorical classifications of numerical team attributes.
+
+The numerical attributes remain available for analytical queries.
+
+| Excluded Attribute | Retained Numerical Attribute |
+|---|---|
+| `buildUpPlaySpeedClass` | `buildUpPlaySpeed` |
+| `buildUpPlayDribblingClass` | `buildUpPlayDribbling` |
+| `buildUpPlayPassingClass` | `buildUpPlayPassing` |
+| `chanceCreationPassingClass` | `chanceCreationPassing` |
+| `chanceCreationCrossingClass` | `chanceCreationCrossing` |
+| `chanceCreationShootingClass` | `chanceCreationShooting` |
+| `defencePressureClass` | `defencePressure` |
+| `defenceAggressionClass` | `defenceAggression` |
+| `defenceTeamWidthClass` | `defenceTeamWidth` |
+
+These attributes belong to `Team_Attributes`, rather than `Player_Attributes`.
+
+Verified the table structure across:
+
+- The supplied original SQL dataset.
+- The generated SQLite database.
+- The SQL Server schema definition.
+- The live SQL Server database.
+
+Confirmed that the nine redundant attributes were already absent from the supplied dataset and database structures.
+
+### Final Team Attributes Structure
+
+| Column | SQL Server Data Type |
+|---|---|
+| `team_api_id` | INT |
+| `date` | DATETIME2 |
+| `buildUpPlaySpeed` | INT |
+| `buildUpPlayDribbling` | INT |
+| `buildUpPlayPassing` | INT |
+| `buildUpPlayPositioningClass` | NVARCHAR(50) |
+| `chanceCreationPassing` | INT |
+| `chanceCreationCrossing` | INT |
+| `chanceCreationShooting` | INT |
+| `chanceCreationPositioningClass` | NVARCHAR(50) |
+| `defencePressure` | INT |
+| `defenceAggression` | INT |
+| `defenceTeamWidth` | INT |
+| `defenceDefenderLineClass` | NVARCHAR(50) |
+
+The table retains its composite primary key:
+
+```sql
+PRIMARY KEY (team_api_id, date)
+```
+
+The foreign key relationship with the Team table is also preserved.
+
+The final `Team_Attributes` table contains:
+
+- 14 columns.
+- 1,457 records.
+- A composite primary key.
+- A foreign key referencing the Team table.
+
+The nine excluded attributes are not referenced by the application's analytical queries.
+
+No additional column-removal statements were required in `prepare_data.sql`.
+
+No modifications to `new_schema.sql`, the original SQL dataset or the existing database records were necessary during this verification.
+
+## 31. Pagination and Local Regression Testing
+
+Performed incremental testing while integrating pagination into the application.
+
+The pagination implementation was tested in groups to simplify debugging and isolate potential issues.
+
+### Navigation Testing
+
+| Test | Result |
+|---|---|
+| Next page navigation | Passed |
+| Previous page navigation | Passed |
+| First page navigation | Passed |
+| Last page navigation | Passed |
+| Direct page navigation | Passed |
+| Invalid page number handling | Passed |
+| Non-integer page number handling | Passed |
+| First page boundary handling | Passed |
+| Last page boundary handling | Passed |
+| Return to main application menu | Passed |
+
+### Analytical Query Testing
+
+| Command | Result |
+|---|---|
+| `dr` | Passed |
+| `lg` | Passed |
+| `eg` | Passed |
+| `ud` | Passed |
+| `age` | Passed |
+| `sg` | Passed |
+| `cc` | Passed |
+| `spg` | Passed |
+| `ba` | Passed |
+| `bl` | Passed |
+
+### Result Presentation Testing
+
+| Test | Result |
+|---|---|
+| Maximum of 10 records per page | Passed |
+| Incomplete final page | Passed |
+| Repeated column headings | Passed |
+| Current page indicator | Passed |
+| Total page indicator | Passed |
+| Displayed record range | Passed |
+| Empty result handling | Passed |
+| Single-page result handling | Passed |
+| Multiline player record preservation | Passed |
+| Preservation of analytical query limits | Passed |
+
+### Final Local Regression Testing
+
+Executed a clean build using:
+
+```bash
+make clean
+make run
+```
+
+Successfully compiled all four Java source files:
+
+- `Main.java`
+- `MyDatabase.java`
+- `DataPreparation.java`
+- `Paginator.java`
+
+Performed final application testing.
+
+| Test | Result |
+|---|---|
+| Clean compilation | Passed |
+| SQL Server connection | Passed |
+| Application execution | Passed |
+| Help menu verification | Passed |
+| Browse command removal | Passed |
+| Invalid command handling | Passed |
+| Database table listing | Passed |
+| Database table descriptions | Passed |
+| Team attribute structure verification | Passed |
+| Chance creation pagination | Passed |
+| Record count verification | Passed |
+| Normal application termination | Passed |
+
+All 10 analytical queries and both database exploration commands support pagination.
+
+The pagination changes did not modify the database contents.
+
+## 32. Final Database Record Count Verification
+
+Executed the `verify` command after completing the pagination improvements and removing the browse functionality.
+
+Confirmed that all 12 SQL Server tables continued to match their corresponding SQLite record counts.
 
 | Table | SQLite Records | SQL Server Records | Status |
 |---|---:|---:|---|
@@ -295,225 +501,221 @@ The following tests were successfully completed during development.
 | `Shot` | 150,168 | 150,168 | Matched |
 | **Total** | **586,568** | **586,568** | **Matched** |
 
-## 12. Reproducible Data Preparation
+No additional database clearing or repopulation was necessary because the pagination improvements affected only application-level result presentation.
 
-Verified that the cleaned SQLite database could be recreated from the original dataset.
+Record count verification confirms that the expected number of records remains present in each table.
 
-The verification process involved:
+It does not establish complete attribute-level equivalence between SQLite and SQL Server.
 
-1. Creating a fresh SQLite database from the original SQL dataset.
-2. Executing `prepare_data.sql`.
-3. Confirming that `Team_Attributes` contained 1,457 records.
-4. Confirming that no invalid player attribute date formats remained.
-5. Running SQLite integrity checks.
-6. Exporting both cleaned SQLite databases using `.dump`.
-7. Comparing the exported SQL files using `diff`.
-8. Confirming that the exported SQL files were identical.
+## 33. User Experience Improvements
 
-This established that the data preparation process was reproducible.
+Improved the usability of the command-line interface through consistent result presentation and navigation.
 
-## 13. Build and Execution
+The updated application provides:
 
-Updated the `Makefile` to provide the following commands:
+- Consistent formatting across analytical queries.
+- Consistent formatting across database exploration commands.
+- Controlled presentation of large result sets.
+- Navigation between result pages.
+- Direct access to specific pages.
+- Immediate access to the first and last pages.
+- Clear page and record count information.
+- Appropriate handling of invalid navigation commands.
+- Preservation of multiline records.
+- Automatic handling of small result sets.
+- Consistent use of the application's shared Scanner.
+- A simplified command menu without obsolete browse functionality.
 
-| Command | Purpose |
+The application no longer displays all records from large analytical result sets simultaneously.
+
+Users can explore results at their own pace without re-executing the analytical SQL queries.
+
+## 34. Updated Project Structure
+
+The application now consists of four Java source files.
+
+```text
+FootballDatabases/
+├── lib/
+│   ├── mssql-jdbc-12.10.0.jre11.jar
+│   └── sqlite-jdbc-3.39.3.0.jar
+├── src/
+│   └── main/
+│       └── java/
+│           └── ca/
+│               └── umanitoba/
+│                   └── cs/
+│                       └── thannio/
+│                           ├── Main.java
+│                           ├── MyDatabase.java
+│                           ├── DataPreparation.java
+│                           └── Paginator.java
+├── .gitignore
+├── Makefile
+├── pom.xml
+├── new_schema.sql
+├── prepare_data.sql
+├── soccer_db_comp3380.db.sql
+├── README.md
+└── changes.md
+```
+
+Generated files include:
+
+- `validation.db`
+- Compiled Java classes in `target/classes`
+- Local database backups, where applicable.
+
+Generated database files and compiled Java files are excluded from version control.
+
+### Java Class Responsibilities
+
+| Class | Responsibility |
 |---|---|
-| `make build` | Compile the Java application using Maven |
-| `make run` | Compile and execute the application |
-| `make clean` | Remove Maven-generated build files |
-| `make prepare` | Generate and clean the local SQLite database |
+| `Main.java` | Command-line interaction, command processing and input validation |
+| `MyDatabase.java` | Database connectivity, analytical queries and database management |
+| `DataPreparation.java` | Reproducible SQLite database generation and cleaning |
+| `Paginator.java` | Result pagination, formatting and navigation |
 
-Removed the manually downloaded SQLite JDBC JAR in favour of Maven-managed dependencies.
+This structure separates user interaction, database operations, data preparation and result presentation.
 
-## 14. Project Cleanup and Version Control
+## 35. Documentation Updates
 
-- Removed obsolete SQL view definitions.
-- Removed obsolete database management methods.
-- Removed temporary diagnostic commands.
-- Removed temporary database comparison files.
-- Removed manually managed JDBC libraries.
-- Updated `.gitignore`.
-- Excluded generated databases from version control.
-- Excluded IntelliJ configuration files from version control.
-- Excluded Maven-generated build files from version control.
-- Preserved the original SQL dataset.
-- Preserved a local backup of the cleaned SQLite database.
-- Created `README.md`.
-- Created `changes.md`.
+Updated `README.md` to reflect the current application implementation.
 
-## 15. Known Limitations
+Documentation changes include:
+
+- Addition of `Paginator.java` to the project file descriptions.
+- Updated project overview.
+- Detailed pagination functionality.
+- Pagination navigation instructions.
+- Updated application command descriptions.
+- Updated application usage examples.
+- Removal of obsolete browse command documentation.
+- Team attribute column reduction documentation.
+- Team attribute schema verification.
+- Secure credential configuration instructions for Bash and Zsh.
+- Previous Aviary compilation and execution testing.
+- Pagination and local regression testing results.
+- Updated database management instructions.
+- Updated implementation limitations.
+
+Preserved the cumulative implementation history in `changes.md`.
+
+Earlier sections describing Maven-based execution and browse functionality have been retained as historical records of previous development stages.
+
+The current implementation no longer requires Maven and no longer includes the browse command.
+
+## 36. Updated Known Limitations
+
+The current application has the following limitations:
 
 - Age calculations use the difference between match year and birth year rather than exact age.
 - Goal contribution averages exclude players without recorded goals or assists.
-- Some analytical queries do not account for playing time.
+- Some analytical queries do not account for differences in playing time.
 - Statistical associations do not necessarily establish causation.
-- SQL Server table references currently depend on the `thannio` schema.
-- Record count verification does not guarantee complete attribute-level equivalence between SQLite and SQL Server.
-- Independent database access by other group members was not tested.
-- Makefile execution has been verified on macOS but remains pending verification on Aviary.
+- SQL Server table references depend on the specific `thannio` schema.
+- Record count verification does not establish complete attribute-level equivalence between SQLite and SQL Server.
+- Java-based pagination stores complete formatted query results in memory.
+- Pagination does not retrieve individual result pages directly from SQL Server.
+- The application supports table structure exploration but does not provide a general-purpose table record browsing command.
+- Table descriptions are filtered by table name rather than explicitly restricting the schema.
+- The Java-based SQL script reader is designed for the supplied dataset and cleaning script rather than as a general-purpose SQL parser.
+- Final pagination regression testing on Aviary remains pending.
 - Independent grader access to the SQL Server schema remains unverified.
 
-## 16. Final Implementation Status
+## 37. Current Application Commands
+
+### General Commands
+
+| Command | Description |
+|---|---|
+| `h` | Display the help menu |
+| `q` | Exit the application |
+
+### Database Exploration
+
+| Command | Description |
+|---|---|
+| `tables` | List accessible database tables |
+| `describe <table>` | Display table structure |
+
+### Analytical Queries
+
+| Command | Description |
+|---|---|
+| `dr` | Compare player height and dribbling ratings |
+| `lg <minute> <limit>` | Identify players scoring late goals in close games |
+| `eg <minute> <limit>` | Identify teams scoring early goals |
+| `ud <limit>` | Identify players with the most cards |
+| `age <minPlayers>` | Compare goal contributions across age groups |
+| `sg` | Compare sprint speed and goals scored |
+| `cc` | Compare chance creation attributes and goals per match |
+| `spg <minShots> <limit>` | Identify efficient goal scorers |
+| `ba` | Calculate overall bookmaker prediction accuracy |
+| `bl` | Calculate bookmaker prediction accuracy by league |
+
+### Database Management
+
+| Command | Description |
+|---|---|
+| `verify` | Compare SQLite and SQL Server record counts |
+| `clear` | Delete records while preserving the database schema |
+| `populate` | Populate SQL Server from the cleaned SQLite database |
+
+### Pagination Navigation
+
+| Command | Description |
+|---|---|
+| `n` | Next page |
+| `p` | Previous page |
+| `f` | First page |
+| `l` | Last page |
+| `g <page>` | Go to a specified page |
+| `q` | Return to the main application menu |
+
+## 38. Current Implementation Status
 
 | Component | Status |
 |---|---|
 | Relational database tables | 12 |
 | Total database records | 586,568 |
+| Java source files | 4 |
 | Analytical queries | 10 |
+| Paginated analytical queries | 10 |
+| Paginated database exploration commands | 2 |
+| Total paginated commands | 12 |
+| Records per page | 10 maximum |
+| Pagination navigation commands | 6 |
 | SQL Server migration | Completed |
 | Database population | Completed |
-| Database clearing | Completed |
+| Transactional database clearing | Completed |
 | Database repopulation | Completed |
-| Record count verification | Completed |
-| Reproducible data preparation | Completed |
-| Command-line interface | Completed |
-| Project documentation | Prepared |
-
----
-
-## 17. Aviary Environment Investigation
-
-Inspected the University of Manitoba Aviary environment to determine whether the application could be compiled and executed for grading.
-
-| Component | Availability |
-|---|---|
-| Java | Available — version 25.0.5.1 |
-| Javac | Available |
-| GNU Make | Available — version 4.4.1 |
-| Git | Available |
-| Maven | Not available |
-| SQLite3 CLI | Not available |
-| Tcsh | Available |
-
-The original build and data preparation process depended on Maven and the SQLite3 command-line utility.
-
-To improve portability and eliminate the need for additional software installation, the application was adapted to use Java and GNU Make directly.
-
-## 18. Bundled JDBC Dependencies
-
-Created the `lib/` directory and included the following JDBC libraries:
-
-| Library | Version |
-|---|---|
-| Microsoft SQL Server JDBC | 12.10.0.jre11 |
-| SQLite JDBC | 3.39.3.0 |
-
-- Reintroduced manually managed JDBC libraries to support execution without Maven.
-- Preserved the existing Maven configuration for optional development use.
-- Configured the Java classpath to include all JAR files in `lib/`.
-- Included the required dependencies in version control.
-- Eliminated the need to download Maven dependencies during application execution.
-
-## 19. Makefile Portability Improvements
-
-Replaced Maven-based build and execution commands with direct Java commands.
-
-| Command | Updated Purpose |
-|---|---|
-| `make build` | Compile Java source files using Javac |
-| `make run` | Compile and execute the Java application |
-| `make prepare` | Compile and execute Java-based data preparation |
-| `make clean` | Remove generated build files |
-
-Additional changes:
-
-- Configured compilation using `--release 17`.
-- Configured compiled classes to be stored in `target/classes`.
-- Configured the classpath to include bundled JDBC dependencies.
-- Added `--enable-native-access=ALL-UNNAMED` to address native library access warnings on newer Java versions.
-- Resolved Makefile indentation errors.
-- Preserved traditional tab-based Makefile recipe syntax for compatibility with older GNU Make versions.
-- Successfully compiled and executed the application on macOS without Maven.
-
-## 20. Java-Based Data Preparation
-
-Created `DataPreparation.java` to replace the SQLite3 command-line dependency.
-
-The implementation:
-
-- Uses SQLite JDBC to create the local database.
-- Reads the original SQL dataset using a buffered reader.
-- Processes multiline SQL statements.
-- Handles quoted strings and SQL comments.
-- Avoids incorrectly splitting statements at semicolons inside quoted strings.
-- Preserves the transaction statements contained in the SQL scripts.
-- Executes the original dataset and cleaning script sequentially.
-- Reports preparation progress.
-- Prevents accidental overwriting of an existing `validation.db`.
-- Attempts to remove incomplete databases if preparation fails.
-- Closes database connections and file resources.
-
-Integrated the new implementation into the `make prepare` command.
-
-The SQL script reader is designed for the supplied dataset and cleaning script rather than as a general-purpose SQL parser.
-
-## 21. Java Data Preparation Testing
-
-Successfully compiled all three Java source files:
-
-- `Main.java`
-- `MyDatabase.java`
-- `DataPreparation.java`
-
-Executed the complete Java-based preparation process.
-
-| Operation | Result |
-|---|---|
-| Java compilation | Passed |
-| Original dataset execution | Passed |
-| Original SQL statements executed | 586,585 |
-| Cleaning script execution | Passed |
-| Cleaning SQL statements executed | 7 |
-| SQLite database creation | Passed |
-| SQLite integrity check | Passed |
-| Comparison with previously validated database | Identical |
-
-The verification process involved:
-
-1. Preserving the previously validated database as `validation_original.db`.
-2. Generating a new `validation.db` using `make prepare`.
-3. Executing `PRAGMA integrity_check`.
-4. Confirming that the integrity check returned `ok`.
-5. Exporting both databases using SQLite's `.dump` command.
-6. Comparing the exported SQL files using `diff`.
-7. Confirming that no differences were detected.
-
-This established that Java-based preparation reproduces the previously validated SQLite database without requiring the SQLite3 command-line utility.
-
-The SQLite3 CLI was used only for independent verification on the development machine.
-
-## 22. Additional Project Cleanup
-
-- Simplified `.gitignore`.
-- Excluded the entire IntelliJ configuration directory.
-- Excluded generated SQLite databases and backups.
-- Excluded temporary SQL comparison files.
-- Removed temporary database comparison files after successful verification.
-- Preserved the original SQL dataset.
-- Preserved local database backups.
-- Added the `verify` command to the application help menu.
-- Updated project documentation to reflect the revised build and preparation process.
-
-## 23. Updated Implementation Status
-
-| Component | Status |
-|---|---|
-| Relational database tables | 12 |
-| Total database records | 586,568 |
-| Analytical queries | 10 |
-| SQL Server migration | Completed |
-| Database population | Completed |
-| Database clearing | Completed |
-| Database repopulation | Completed |
-| Record count verification | Completed |
+| Record count verification | Passed |
+| Reproducible data preparation | Verified |
 | Maven-independent compilation | Passed |
 | Maven-independent execution | Passed |
 | Java-based data preparation | Passed |
 | SQLite integrity verification | Passed |
 | Identical SQLite database contents | Verified |
 | Aviary environment investigation | Completed |
-| Full execution on Aviary | Pending |
+| Aviary compilation | Passed |
+| Aviary data preparation | Passed |
+| Aviary application execution before pagination | Passed |
+| Chance creation SQL correction | Passed |
+| Reusable pagination implementation | Completed |
+| Analytical query pagination | Completed |
+| Database exploration pagination | Completed |
+| Browse functionality removal | Completed |
+| Team attribute schema verification | Passed |
+| Final local regression testing | Passed |
+| Project documentation | Updated |
+| Commit and push of pagination improvements | Pending |
+| Final pagination testing on Aviary | Pending |
 | Independent grader database access | Pending |
-| Final documentation | Pending final Aviary verification |
+
+---
 
 *Developed for COMP 3380 — University of Manitoba.*
+
+*Group 20 — Football Database.*

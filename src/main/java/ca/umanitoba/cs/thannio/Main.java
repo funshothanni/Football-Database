@@ -73,7 +73,7 @@ public class Main {
 
             // Query 1
             else if (command.equals("dr")) {
-                db.heightDribbling();
+                db.heightDribbling(console);
             }
 
             // Queries 2 and 3
@@ -91,9 +91,9 @@ public class Main {
                             System.out.println("Invalid minute or limit.");
                         } else {
                             if (command.equals("lg")) {
-                                db.lateGoals(minute, limit);
+                                db.lateGoals(minute, limit, console);
                             } else {
-                                db.earlyGoals(minute, limit);
+                                db.earlyGoals(minute, limit, console);
                             }
                         }
 
@@ -115,7 +115,7 @@ public class Main {
                         if (limit <= 0) {
                             System.out.println("Limit must be positive.");
                         } else {
-                            db.undisciplinedPlayers(limit);
+                            db.undisciplinedPlayers(limit, console);
                         }
 
                     } catch (NumberFormatException e) {
@@ -137,7 +137,7 @@ public class Main {
                         if (minShots <= 0 || limit <= 0) {
                             System.out.println("Arguments must be positive.");
                         } else {
-                            db.shotsPerGoal(minShots, limit);
+                            db.shotsPerGoal(minShots, limit, console);
                         }
 
                     } catch (NumberFormatException e) {
@@ -158,7 +158,7 @@ public class Main {
                         if (minPlayers <= 0) {
                             System.out.println("Minimum players must be positive.");
                         } else {
-                            db.bestPerformingAge(minPlayers);
+                            db.bestPerformingAge(minPlayers, console);
                         }
 
                     } catch (NumberFormatException e) {
@@ -169,27 +169,27 @@ public class Main {
 
             // Query 6
             else if (command.equals("sg")) {
-                db.speedGoals();
+                db.speedGoals(console);
             }
 
             // Query 7
             else if (command.equals("cc")) {
-                db.chanceCreation();
+                db.chanceCreation(console);
             }
 
             // Query 9
             else if (command.equals("ba")) {
-                db.bookmakerAccuracy();
+                db.bookmakerAccuracy(console);
             }
 
             // Query 10
             else if (command.equals("bl")) {
-                db.bookmakerLeagueAccuracy();
+                db.bookmakerLeagueAccuracy(console);
             }
 
             // List database tables
             else if (command.equals("tables")) {
-                db.listTables();
+                db.listTables(console);
             }
 
             // Describe table structure
@@ -198,28 +198,7 @@ public class Main {
                 if (parts.length != 2) {
                     System.out.println("Usage: describe <table>");
                 } else {
-                    db.describeTable(parts[1]);
-                }
-            }
-
-            // Browse table records
-            else if (command.equals("browse")) {
-
-                if (parts.length != 3) {
-                    System.out.println("Usage: browse <table> <limit>");
-                } else {
-                    try {
-                        int limit = Integer.parseInt(parts[2]);
-
-                        if (limit <= 0) {
-                            System.out.println("Limit must be positive.");
-                        } else {
-                            db.browseTable(parts[1], limit);
-                        }
-
-                    } catch (NumberFormatException e) {
-                        System.out.println("Limit must be an integer.");
-                    }
+                    db.describeTable(parts[1], console);
                 }
             }
 
@@ -277,7 +256,6 @@ public class Main {
         System.out.println("Database Exploration:");
         System.out.println("tables - List all database tables");
         System.out.println("describe <table> - Display table structure");
-        System.out.println("browse <table> <limit> - Display table records");
 
         System.out.println();
         System.out.println("Analytical Queries:");

@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.List;
 import java.util.ArrayList;
+import java.util.Scanner;
 
 public class MyDatabase {
 
@@ -82,7 +83,7 @@ public class MyDatabase {
     }
 
     // Query 1
-    public void heightDribbling() {
+    public void heightDribbling(Scanner scanner) {
         String query = """
     WITH PlayerDribbling AS (
         SELECT player_api_id,
@@ -115,27 +116,40 @@ public class MyDatabase {
     ORDER BY avg_dribbling_rating DESC;
     """;
 
+        String header = String.format(
+                "%-20s %-15s %s",
+                "Height Category",
+                "Total Players",
+                "Avg Dribbling"
+        );
+
+        String separator = "-".repeat(50);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query);
              ResultSet rs = stmt.executeQuery()) {
 
-            System.out.printf("%-20s %-15s %s%n", "Height Category", "Total Players", "Avg Dribbling");
-            System.out.println("-".repeat(50));
             while (rs.next()) {
                 String height = rs.getString("height_category");
                 int total = rs.getInt("total_players");
                 double average = rs.getDouble("avg_dribbling_rating");
 
-                System.out.printf("%-20s %-15d %.2f%n", height, total, average);
+                rows.add(String.format(
+                        "%-20s %-15d %.2f",
+                        height, total, average
+                ));
             }
 
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
-
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 2
-    public void lateGoals(int minute, int limit) {
+    public void lateGoals(int minute, int limit, Scanner scanner) {
 
         String query = """
     SELECT TOP (?) p.player_name,
@@ -150,6 +164,16 @@ public class MyDatabase {
     ORDER BY late_close_game_goals DESC;
     """;
 
+        String header = String.format(
+                "%-35s %s",
+                "Player Name",
+                "Goals from " + minute + "th minute mark"
+        );
+
+        String separator = "-".repeat(63);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
 
             stmt.setInt(1, limit);
@@ -157,23 +181,25 @@ public class MyDatabase {
 
             try (ResultSet rs = stmt.executeQuery()) {
 
-                System.out.printf("%-35s %s%n", "Player Name", "Goals from " + minute + "th minute mark");
-                System.out.println("-".repeat(63));
                 while (rs.next()) {
                     String name = rs.getString("player_name");
                     int goals = rs.getInt("late_close_game_goals");
 
-                    System.out.printf("%-35s %d%n", name, goals);
+                    rows.add(String.format(
+                            "%-35s %d",
+                            name, goals
+                    ));
                 }
             }
-
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 3
-    public void earlyGoals(int minute, int limit) {
+    public void earlyGoals(int minute, int limit, Scanner scanner) {
         String query = """
         SELECT TOP (?) team_long_name,
                COUNT(*) AS early_goals
@@ -184,29 +210,40 @@ public class MyDatabase {
         ORDER BY early_goals DESC;
         """;
 
+        String header = String.format(
+                "%-35s %s",
+                "Team Long Name",
+                "Goals before " + minute + "th minute mark"
+        );
+
+        String separator = "-".repeat(65);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
             stmt.setInt(1, limit);
             stmt.setInt(2, minute);
-
             try (ResultSet rs = stmt.executeQuery()) {
-
-                System.out.printf("%-35s %s%n", "Team Long Name", "Goals before " + minute + "th minute mark");
-                System.out.println("-".repeat(65));
                 while (rs.next()) {
                     String name = rs.getString("team_long_name");
                     int goals = rs.getInt("early_goals");
 
-                    System.out.printf("%-35s %d%n", name, goals);
+                    rows.add(String.format(
+                            "%-35s %d",
+                            name, goals
+                    ));
                 }
             }
-
-        }catch (SQLException e) {
+        } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 4
-    public void undisciplinedPlayers(int limit) {
+    public void undisciplinedPlayers(int limit, Scanner scanner) {
         String query = """
                 WITH CardTotals AS (
                     SELECT p.player_api_id,
@@ -241,12 +278,20 @@ public class MyDatabase {
                 ORDER BY ct.total_cards DESC;
                 """;
 
+        String header = String.format(
+                "%-30s %-60s %-12s",
+                "Player Name", "Teams", "Total Cards"
+        );
+
+        String separator = "-".repeat(104);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
+
             stmt.setInt(1, limit);
 
             try (ResultSet rs = stmt.executeQuery()) {
-                System.out.printf("%-30s %-60s %-12s%n", "Player Name", "Teams", "Total Cards");
-                System.out.println("-".repeat(104));
 
                 while (rs.next()) {
                     String player = rs.getString("player_name");
@@ -254,19 +299,37 @@ public class MyDatabase {
                     int cards = rs.getInt("total_cards");
 
                     List<String> lines = wrapTeams(teams, 60);
-                    System.out.printf("%-30s %-60s %-12d%n", player, lines.get(0), cards);
+
+                    StringBuilder row = new StringBuilder();
+
+                    row.append(String.format(
+                            "%-30s %-60s %-12d",
+                            player, lines.get(0), cards
+                    ));
+
                     for (int i = 1; i < lines.size(); i++) {
-                        System.out.printf("%-30s %-60s%n", "", lines.get(i));
+                        row.append(System.lineSeparator());
+
+                        row.append(String.format(
+                                "%-30s %-60s",
+                                "", lines.get(i)
+                        ));
                     }
+
+                    rows.add(row.toString());
                 }
             }
+
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 5
-    public void bestPerformingAge(int minPlayers) {
+    public void bestPerformingAge(int minPlayers, Scanner scanner) {
         String query = """
         WITH Contributions AS (
             SELECT p.player_api_id,
@@ -309,17 +372,21 @@ public class MyDatabase {
         ORDER BY avg_contributions DESC;
         """;
 
+        String header = String.format(
+                "%-8s %-15s %-15s %-18s %-15s %s",
+                "Age", "Total Goals", "Total Assists",
+                "Contributions", "Total Players", "Average"
+        );
+
+        String separator = "-".repeat(90);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
 
             stmt.setInt(1, minPlayers);
 
             try (ResultSet rs = stmt.executeQuery()) {
-
-                System.out.printf("%-8s %-15s %-15s %-18s %-15s %s%n",
-                        "Age", "Total Goals", "Total Assists",
-                        "Contributions", "Total Players", "Average");
-
-                System.out.println("-".repeat(90));
 
                 while (rs.next()) {
 
@@ -330,23 +397,28 @@ public class MyDatabase {
                     int total_players = rs.getInt("total_players");
                     double avg_contributions = rs.getDouble("avg_contributions");
 
-                    System.out.printf("%-8s %-15d %-15d %-18d %-15d %.2f%n",
+                    rows.add(String.format(
+                            "%-8s %-15d %-15d %-18d %-15d %.2f",
                             age == null ? "N/A" : age,
                             total_goals,
                             total_assists,
                             total_contributions,
                             total_players,
-                            avg_contributions);
+                            avg_contributions
+                    ));
                 }
             }
 
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 6
-    public void speedGoals() {
+    public void speedGoals(Scanner scanner) {
         String query = """
         WITH PlayerSpeed AS (
             SELECT player_api_id,
@@ -398,28 +470,44 @@ public class MyDatabase {
            END DESC;
         """;
 
+        String header = String.format(
+                "%-20s %-15s %-15s %s",
+                "Speed Category", "Total Players",
+                "Total Goals", "Avg Goals"
+        );
+
+        String separator = "-".repeat(65);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query);
              ResultSet rs = stmt.executeQuery()) {
 
-            System.out.printf("%-20s %-15s %-15s %s%n", "Speed Category", "Total Players", "Total Goals", "Avg Goals");
-            System.out.println("-".repeat(65));
-
             while (rs.next()) {
+
                 String speed_category = rs.getString("speed_category");
                 int total_players = rs.getInt("total_players");
                 int total_goals = rs.getInt("total_goals");
                 double avg_goals_per_player = rs.getDouble("avg_goals_per_player");
 
-                System.out.printf("%-20s %-15d %-15d %.2f%n", speed_category, total_players, total_goals, avg_goals_per_player);
+                rows.add(String.format(
+                        "%-20s %-15d %-15d %.2f",
+                        speed_category,
+                        total_players,
+                        total_goals,
+                        avg_goals_per_player
+                ));
             }
+
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
-
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 7
-    public void chanceCreation() {
+    public void chanceCreation(Scanner scanner) {
         String query = """
         WITH Ratings AS (
             SELECT team_api_id,
@@ -461,13 +549,24 @@ public class MyDatabase {
         ORDER BY s.avg_goals_per_match DESC;
         """;
 
+        String header = String.format(
+                "%-35s %-15s %-15s %-15s %s",
+                "Team Name",
+                "Avg Passing",
+                "Avg Crossing",
+                "Avg Shooting",
+                "Avg Goals Per Match"
+        );
+
+        String separator = "-".repeat(100);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query);
              ResultSet rs = stmt.executeQuery()) {
 
-            System.out.printf("%-35s %-15s %-15s %-15s %s%n", "Team Name", "Avg Passing", "Avg Crossing", "Avg Shooting", "Avg Goals Per Match");
-            System.out.println("-".repeat(100));
-
             while (rs.next()) {
+
                 String teamName = rs.getString("team_long_name");
 
                 Double avg_passing = rs.getObject("avg_passing", Double.class);
@@ -475,15 +574,26 @@ public class MyDatabase {
                 Double avg_shooting = rs.getObject("avg_shooting", Double.class);
                 Double avg_goals_per_match = rs.getObject("avg_goals_per_match", Double.class);
 
-                System.out.printf("%-35s %-15s %-15s %-15s %s%n", teamName, formatDecimal(avg_passing), formatDecimal(avg_crossing), formatDecimal(avg_shooting), formatDecimal(avg_goals_per_match));
+                rows.add(String.format(
+                        "%-35s %-15s %-15s %-15s %s",
+                        teamName,
+                        formatDecimal(avg_passing),
+                        formatDecimal(avg_crossing),
+                        formatDecimal(avg_shooting),
+                        formatDecimal(avg_goals_per_match)
+                ));
             }
+
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 8
-    public void shotsPerGoal(int minShots, int limit) {
+    public void shotsPerGoal(int minShots, int limit, Scanner scanner) {
         String query = """
         WITH Overall_Shots_Taken AS (
             SELECT p.player_api_id,
@@ -533,31 +643,52 @@ public class MyDatabase {
         ORDER BY ratio ASC;
         """;
 
+        String header = String.format(
+                "%-12s %-35s %-15s %-10s %s",
+                "Player ID", "Player Name", "Shots Taken",
+                "Goals", "Shots Per Goal"
+        );
+
+        String separator = "-".repeat(90);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query)) {
+
             stmt.setInt(1, limit);
             stmt.setInt(2, minShots);
+
             try (ResultSet rs = stmt.executeQuery()) {
-                System.out.printf("%-12s %-35s %-15s %-10s %s%n", "Player ID", "Player Name", "Shots Taken", "Goals", "Shots Per Goal");
-                System.out.println("-".repeat(90));
 
                 while (rs.next()) {
+
                     int player_api_id = rs.getInt("player_api_id");
                     String player_name = rs.getString("player_name");
                     int shots_taken = rs.getInt("shots_taken");
                     int goals = rs.getInt("goals");
                     double shots_per_goal = rs.getDouble("ratio");
 
-                    System.out.printf("%-12d %-35s %-15d %-10d %.2f%n", player_api_id, player_name, shots_taken, goals, shots_per_goal);
+                    rows.add(String.format(
+                            "%-12d %-35s %-15d %-10d %.2f",
+                            player_api_id,
+                            player_name,
+                            shots_taken,
+                            goals,
+                            shots_per_goal
+                    ));
                 }
             }
 
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 9
-    public void bookmakerAccuracy() {
+    public void bookmakerAccuracy(Scanner scanner) {
         String query = """
     WITH Match_Odds_Pred AS (
         SELECT match_api_id, bookmaker_id,
@@ -606,30 +737,56 @@ public class MyDatabase {
       AND m.result IS NOT NULL;
     """;
 
+        String header = String.format(
+                "%-20s %-22s %s",
+                "Total Predictions",
+                "Correct Predictions",
+                "Accuracy (%)"
+        );
+
+        String separator = "-".repeat(60);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query);
              ResultSet rs = stmt.executeQuery()) {
 
-            System.out.printf("%-20s %-22s %s%n", "Total Predictions", "Correct Predictions", "Accuracy (%)");
-            System.out.println("-".repeat(60));
-
             if (rs.next()) {
+
                 int totalPredictions = rs.getInt("total_predictions");
                 int correctPredictions = rs.getInt("correct_predictions");
                 double accuracy = rs.getDouble("overall_accuracy_pct");
 
                 if (totalPredictions == 0) {
-                    System.out.printf("%-20d %-22d %s%n", totalPredictions, correctPredictions, "N/A");
+
+                    rows.add(String.format(
+                            "%-20d %-22d %s",
+                            totalPredictions,
+                            correctPredictions,
+                            "N/A"
+                    ));
+
                 } else {
-                    System.out.printf("%-20d %-22d %.2f%n", totalPredictions, correctPredictions, accuracy);
+
+                    rows.add(String.format(
+                            "%-20d %-22d %.2f",
+                            totalPredictions,
+                            correctPredictions,
+                            accuracy
+                    ));
                 }
             }
+
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Query 10
-    public void bookmakerLeagueAccuracy() {
+    public void bookmakerLeagueAccuracy(Scanner scanner) {
         String query = """
     WITH Match_Odds_Pred AS (
         SELECT match_api_id, bookmaker_id,
@@ -683,54 +840,47 @@ public class MyDatabase {
     ORDER BY accuracy_pct DESC;
     """;
 
+        String header = String.format(
+                "%-35s %-20s %-22s %s",
+                "League Name",
+                "Total Predictions",
+                "Correct Predictions",
+                "Accuracy (%)"
+        );
+
+        String separator = "-".repeat(95);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query);
              ResultSet rs = stmt.executeQuery()) {
 
-            System.out.printf("%-35s %-20s %-22s %s%n", "League Name", "Total Predictions", "Correct Predictions", "Accuracy (%)");
-            System.out.println("-".repeat(95));
-
             while (rs.next()) {
+
                 String leagueName = rs.getString("league_name");
                 int totalPredictions = rs.getInt("total_predictions");
                 int correctPredictions = rs.getInt("correct_predictions");
                 double accuracy = rs.getDouble("accuracy_pct");
 
-                System.out.printf("%-35s %-20d %-22d %.2f%n", leagueName, totalPredictions, correctPredictions, accuracy);
+                rows.add(String.format(
+                        "%-35s %-20d %-22d %.2f",
+                        leagueName,
+                        totalPredictions,
+                        correctPredictions,
+                        accuracy
+                ));
             }
 
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     private String formatDecimal(Double value) {
         return value == null ? "N/A" : String.format("%.2f", value);
-    }
-
-    private String findTable(String tableName) throws SQLException {
-        DatabaseMetaData metadata = connection.getMetaData();
-        String matchedTable = null;
-        try (ResultSet rs = metadata.getTables(
-                connection.getCatalog(),
-                null,
-                "%",
-                new String[]{"TABLE"})) {
-            while (rs.next()) {
-                String schema = rs.getString("TABLE_SCHEM");
-                String table = rs.getString("TABLE_NAME");
-
-                if (table.equalsIgnoreCase(tableName) ||
-                        (schema + "." + table).equalsIgnoreCase(tableName)) {
-
-                    if (matchedTable != null) {
-                        throw new SQLException(
-                                "Ambiguous table name. Include the schema.");
-                    }
-                    matchedTable = "[" + schema.replace("]", "]]") + "].[" + table.replace("]", "]]") + "]";
-                }
-            }
-        }
-        return matchedTable;
     }
 
     private List<String> wrapTeams(String teams, int width) {
@@ -827,7 +977,7 @@ public class MyDatabase {
     }
 
     // List all available database tables
-    public void listTables() {
+    public void listTables(Scanner scanner) {
 
         String query = """
         SELECT TABLE_SCHEMA, TABLE_NAME
@@ -836,35 +986,43 @@ public class MyDatabase {
         ORDER BY TABLE_SCHEMA, TABLE_NAME;
         """;
 
+        String header = String.format(
+                "%-20s %-35s",
+                "Schema", "Table Name"
+        );
+
+        String separator = "-".repeat(55);
+
+        List<String> rows = new ArrayList<>();
+
         try (PreparedStatement stmt = connection.prepareStatement(query);
              ResultSet rs = stmt.executeQuery()) {
 
-            System.out.printf("%-20s %-35s%n",
-                    "Schema", "Table Name");
-
-            System.out.println("-".repeat(55));
-
-            boolean found = false;
-
             while (rs.next()) {
-                found = true;
 
-                System.out.printf("%-20s %-35s%n",
+                rows.add(String.format(
+                        "%-20s %-35s",
                         rs.getString("TABLE_SCHEMA"),
-                        rs.getString("TABLE_NAME"));
-            }
-
-            if (!found) {
-                System.out.println("No accessible user tables found.");
+                        rs.getString("TABLE_NAME")
+                ));
             }
 
         } catch (SQLException e) {
             e.printStackTrace(System.out);
+            return;
         }
+
+        if (rows.isEmpty()) {
+            System.out.println("No accessible user tables found.");
+            return;
+        }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Display the structure of a table
-    public void describeTable(String tableName) {
+    public void describeTable(String tableName, Scanner scanner) {
+
         String query = """
         SELECT TABLE_SCHEMA,
                COLUMN_NAME,
@@ -876,82 +1034,52 @@ public class MyDatabase {
         ORDER BY TABLE_SCHEMA, ORDINAL_POSITION;
         """;
 
-        try (PreparedStatement stmt = connection.prepareStatement(query)) {
-            stmt.setString(1, tableName);
-            try (ResultSet rs = stmt.executeQuery()) {
-                System.out.printf("%-15s %-30s %-20s %-12s %s%n", "Schema", "Column Name", "Data Type", "Length", "Nullable");
-                System.out.println("-".repeat(95));
+        String header = String.format(
+                "%-15s %-30s %-20s %-12s %s",
+                "Schema", "Column Name", "Data Type",
+                "Length", "Nullable"
+        );
 
-                boolean found = false;
+        String separator = "-".repeat(95);
+
+        List<String> rows = new ArrayList<>();
+
+        try (PreparedStatement stmt = connection.prepareStatement(query)) {
+
+            stmt.setString(1, tableName);
+
+            try (ResultSet rs = stmt.executeQuery()) {
+
                 while (rs.next()) {
-                    found = true;
+
                     String schema = rs.getString("TABLE_SCHEMA");
                     String column = rs.getString("COLUMN_NAME");
                     String type = rs.getString("DATA_TYPE");
                     String length = rs.getString("CHARACTER_MAXIMUM_LENGTH");
                     String nullable = rs.getString("IS_NULLABLE");
 
-                    System.out.printf("%-15s %-30s %-20s %-12s %s%n", schema, column, type, length == null ? "N/A" : length, nullable);
-                }
-
-                if (!found) {
-                    System.out.println("Table not found or inaccessible.");
+                    rows.add(String.format(
+                            "%-15s %-30s %-20s %-12s %s",
+                            schema,
+                            column,
+                            type,
+                            length == null ? "N/A" : length,
+                            nullable
+                    ));
                 }
             }
 
         } catch (SQLException e) {
             e.printStackTrace(System.out);
-        }
-    }
-
-    // Display records from a selected table
-    public void browseTable(String tableName, int limit) {
-        if (limit <= 0) {
-            System.out.println("Limit must be positive.");
             return;
         }
 
-        try {
-            String validTable = findTable(tableName);
-            if (validTable == null) {
-                System.out.println("Table not found or inaccessible.");
-                return;
-            }
-
-            String query = "SELECT TOP (?) * FROM " + validTable;
-            try (PreparedStatement stmt = connection.prepareStatement(query)) {
-                stmt.setInt(1, limit);
-                try (ResultSet rs = stmt.executeQuery()) {
-                    ResultSetMetaData metadata = rs.getMetaData();
-                    int columnCount = metadata.getColumnCount();
-
-                    // Display column headings
-                    for (int i = 1; i <= columnCount; i++) {
-                        System.out.printf("%-25s ",
-                                metadata.getColumnLabel(i));
-                    }
-
-                    System.out.println();
-                    System.out.println("-".repeat(columnCount * 26));
-
-                    // Display records
-                    boolean found = false;
-                    while (rs.next()) {
-                        found = true;
-                        for (int i = 1; i <= columnCount; i++) {
-                            String value = rs.getString(i);
-                            System.out.printf("%-25s ", value == null ? "NULL" : value);
-                        }
-                        System.out.println();
-                    }
-                    if (!found) {
-                        System.out.println("This table is empty.");
-                    }
-                }
-            }
-        } catch (SQLException e) {
-            e.printStackTrace(System.out);
+        if (rows.isEmpty()) {
+            System.out.println("Table not found or inaccessible.");
+            return;
         }
+
+        Paginator.display(header, separator, rows, scanner);
     }
 
     // Delete all database records
