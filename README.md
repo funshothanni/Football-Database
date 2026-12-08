@@ -17,9 +17,9 @@ The project was originally developed using SQLite and subsequently migrated to M
 - Transact-SQL (T-SQL)
 - SQLite
 - JDBC
-- Maven
+- GNU Make
 - Git
-- Make
+- Maven (optional development tool)
 
 ## Database Structure
 
@@ -49,65 +49,121 @@ Primary and foreign key constraints maintain relationships and referential integ
 |---|---|
 | Main.java | Command-line interface and input validation |
 | MyDatabase.java | Database connectivity, analytical queries and management |
-| pom.xml | Maven dependencies and configuration |
+| DataPreparation.java | Java-based SQLite database creation and cleaning |
+| lib/ | Bundled Microsoft SQL Server and SQLite JDBC libraries |
+| pom.xml | Optional Maven dependencies and development configuration |
 | Makefile | Build, execution and preparation commands |
 | new_schema.sql | SQL Server database schema |
 | prepare_data.sql | Data cleaning script |
 | soccer_db_comp3380.db.sql | Original SQL dataset |
 | validation.db | Generated SQLite database used for population and verification |
-| changes.txt | Project implementation and migration history |
+| README.md | Project documentation and execution instructions |
+| changes.md | Project implementation and migration history |
+
+The generated SQLite database and compiled Java files are excluded from version control.
 
 ## Requirements
 
-- Java Development Kit 17
-- Apache Maven
-- SQLite 3
+- Java Development Kit 17 or newer
+- GNU Make
 - Access to the University of Manitoba Uranium database server
-- Valid database credentials
+- Valid database credentials with appropriate permissions
+
+The required JDBC libraries are included in the `lib/` directory:
+
+- Microsoft SQL Server JDBC 12.10.0.jre11
+- SQLite JDBC 3.39.3.0
+
+Apache Maven and the SQLite3 command-line utility are not required to build, prepare or run the application.
+
+The application is compiled using Java 17 compatibility settings.
 
 ## Data Preparation
 
-Generate the cleaned local SQLite database using:
+Before populating SQL Server, generate the cleaned local SQLite database by running the following command from the project root:
 
 ```bash
 make prepare
 ```
 
-Alternatively, execute the following commands if validation.db does not already exist:
+This command compiles and executes `DataPreparation.java`, which:
 
-```bash
-sqlite3 -bail validation.db < soccer_db_comp3380.db.sql
-sqlite3 -bail validation.db < prepare_data.sql
-```
+1. Creates a local SQLite database.
+2. Executes the original `soccer_db_comp3380.db.sql` dataset.
+3. Executes `prepare_data.sql`.
+4. Removes duplicate team attribute records.
+5. Normalizes inconsistent date formats.
+6. Produces the cleaned `validation.db` database.
 
-The preparation script removes duplicate team attribute records and normalizes date formats.
+The preparation process uses SQLite JDBC and does not require the SQLite3 command-line utility.
+
+If `validation.db` already exists, the application refuses to overwrite it. If preparation fails, the application attempts to remove the incomplete database.
+
+The generated database contains 586,568 records across the 12 relational tables.
+
+Data preparation does not modify the remote SQL Server database.
 
 ## Database Connection
 
 Database credentials are supplied through environment variables:
 
-- DB_USER
-- DB_PASSWORD
+- `DB_USER`
+- `DB_PASSWORD`
 
 Credentials should not be hardcoded into the source code or committed to version control.
 
-The application connects to the cs3380 database on Uranium. The current implementation uses the thannio schema.
+For Bash or Zsh, configure the credentials using:
+
+```bash
+export DB_USER=your_username
+```
+
+For Tcsh, configure the username using:
+
+```tcsh
+setenv DB_USER your_username
+```
+
+The `DB_PASSWORD` environment variable must also be configured securely before launching the application.
+
+The application connects to the `cs3380` database on Uranium. The current implementation uses the `thannio` schema.
+
+The connecting database account must have the appropriate permissions to access this schema. Database management operations additionally require permission to delete and insert records.
+
+Independent grader access must be verified before final submission.
 
 ## Building and Running
 
-Compile the application:
+All commands should be executed from the project root directory.
+
+| Command | Description |
+|---|---|
+| `make build` | Compile the Java source files |
+| `make prepare` | Generate the cleaned local SQLite database |
+| `make run` | Compile and launch the application |
+| `make clean` | Remove compiled Java build files |
+
+For a fresh copy of the repository, prepare the local database:
 
 ```bash
-make build
+make prepare
 ```
 
-Run the application:
+Configure the required database environment variables and launch the application:
 
 ```bash
 make run
 ```
 
-Alternatively, the application can be launched through IntelliJ IDEA by executing Main.java with the appropriate environment variables configured.
+Enter `h` to display the available commands.
+
+Enter `q` to exit the application.
+
+The Makefile uses `javac` and `java` directly with the JDBC libraries bundled in `lib/`.
+
+Maven is not required. The existing `pom.xml` is retained for optional Maven-based development.
+
+The application can also be launched through IntelliJ IDEA by executing `Main.java` with the appropriate environment variables configured.
 
 ## Application Commands
 
@@ -182,6 +238,35 @@ The following operations were successfully tested:
 - Reproduction of the cleaned SQLite database from the original dataset.
 
 All 12 SQL Server tables matched their corresponding SQLite record counts following repopulation.
+
+### Java-Based Data Preparation Verification
+
+The Java-based preparation process was successfully tested on macOS.
+
+| Test | Result |
+|---|---|
+| Compilation without Maven | Passed |
+| Application execution without Maven | Passed |
+| Original SQL statements executed | 586,585 |
+| Cleaning SQL statements executed | 7 |
+| SQLite integrity check | Passed |
+| Comparison against the previously validated database | Identical SQL dumps |
+
+The newly generated database was exported using SQLite's `.dump` command and compared against the previously validated database using `diff`.
+
+No differences were detected.
+
+This confirms that the Java-based preparation process reproduces the previously validated database.
+
+### Aviary Compatibility
+
+The Aviary environment was inspected and found to provide Java, Javac, GNU Make and Git.
+
+Maven and the SQLite3 command-line utility were unavailable.
+
+The application was therefore adapted to eliminate these requirements.
+
+Full application execution and independent database access on Aviary remain pending verification.
 
 ## Limitations
 

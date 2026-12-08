@@ -317,6 +317,7 @@ public class Main {
 
         System.out.println("clear - Delete all database records");
         System.out.println("populate - Repopulate the database");
+        System.out.println("verify - Compare SQLite and SQL Server record counts");
 
         System.out.println();
         System.out.println("=======================================");

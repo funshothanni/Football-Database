@@ -350,7 +350,8 @@ Removed the manually downloaded SQLite JDBC JAR in favour of Maven-managed depen
 - SQL Server table references currently depend on the `thannio` schema.
 - Record count verification does not guarantee complete attribute-level equivalence between SQLite and SQL Server.
 - Independent database access by other group members was not tested.
-- Final Makefile execution requires verification.
+- Makefile execution has been verified on macOS but remains pending verification on Aviary.
+- Independent grader access to the SQL Server schema remains unverified.
 
 ## 16. Final Implementation Status
 
@@ -369,5 +370,150 @@ Removed the manually downloaded SQLite JDBC JAR in favour of Maven-managed depen
 | Project documentation | Prepared |
 
 ---
+
+## 17. Aviary Environment Investigation
+
+Inspected the University of Manitoba Aviary environment to determine whether the application could be compiled and executed for grading.
+
+| Component | Availability |
+|---|---|
+| Java | Available — version 25.0.5.1 |
+| Javac | Available |
+| GNU Make | Available — version 4.4.1 |
+| Git | Available |
+| Maven | Not available |
+| SQLite3 CLI | Not available |
+| Tcsh | Available |
+
+The original build and data preparation process depended on Maven and the SQLite3 command-line utility.
+
+To improve portability and eliminate the need for additional software installation, the application was adapted to use Java and GNU Make directly.
+
+## 18. Bundled JDBC Dependencies
+
+Created the `lib/` directory and included the following JDBC libraries:
+
+| Library | Version |
+|---|---|
+| Microsoft SQL Server JDBC | 12.10.0.jre11 |
+| SQLite JDBC | 3.39.3.0 |
+
+- Reintroduced manually managed JDBC libraries to support execution without Maven.
+- Preserved the existing Maven configuration for optional development use.
+- Configured the Java classpath to include all JAR files in `lib/`.
+- Included the required dependencies in version control.
+- Eliminated the need to download Maven dependencies during application execution.
+
+## 19. Makefile Portability Improvements
+
+Replaced Maven-based build and execution commands with direct Java commands.
+
+| Command | Updated Purpose |
+|---|---|
+| `make build` | Compile Java source files using Javac |
+| `make run` | Compile and execute the Java application |
+| `make prepare` | Compile and execute Java-based data preparation |
+| `make clean` | Remove generated build files |
+
+Additional changes:
+
+- Configured compilation using `--release 17`.
+- Configured compiled classes to be stored in `target/classes`.
+- Configured the classpath to include bundled JDBC dependencies.
+- Added `--enable-native-access=ALL-UNNAMED` to address native library access warnings on newer Java versions.
+- Resolved Makefile indentation errors.
+- Preserved traditional tab-based Makefile recipe syntax for compatibility with older GNU Make versions.
+- Successfully compiled and executed the application on macOS without Maven.
+
+## 20. Java-Based Data Preparation
+
+Created `DataPreparation.java` to replace the SQLite3 command-line dependency.
+
+The implementation:
+
+- Uses SQLite JDBC to create the local database.
+- Reads the original SQL dataset using a buffered reader.
+- Processes multiline SQL statements.
+- Handles quoted strings and SQL comments.
+- Avoids incorrectly splitting statements at semicolons inside quoted strings.
+- Preserves the transaction statements contained in the SQL scripts.
+- Executes the original dataset and cleaning script sequentially.
+- Reports preparation progress.
+- Prevents accidental overwriting of an existing `validation.db`.
+- Attempts to remove incomplete databases if preparation fails.
+- Closes database connections and file resources.
+
+Integrated the new implementation into the `make prepare` command.
+
+The SQL script reader is designed for the supplied dataset and cleaning script rather than as a general-purpose SQL parser.
+
+## 21. Java Data Preparation Testing
+
+Successfully compiled all three Java source files:
+
+- `Main.java`
+- `MyDatabase.java`
+- `DataPreparation.java`
+
+Executed the complete Java-based preparation process.
+
+| Operation | Result |
+|---|---|
+| Java compilation | Passed |
+| Original dataset execution | Passed |
+| Original SQL statements executed | 586,585 |
+| Cleaning script execution | Passed |
+| Cleaning SQL statements executed | 7 |
+| SQLite database creation | Passed |
+| SQLite integrity check | Passed |
+| Comparison with previously validated database | Identical |
+
+The verification process involved:
+
+1. Preserving the previously validated database as `validation_original.db`.
+2. Generating a new `validation.db` using `make prepare`.
+3. Executing `PRAGMA integrity_check`.
+4. Confirming that the integrity check returned `ok`.
+5. Exporting both databases using SQLite's `.dump` command.
+6. Comparing the exported SQL files using `diff`.
+7. Confirming that no differences were detected.
+
+This established that Java-based preparation reproduces the previously validated SQLite database without requiring the SQLite3 command-line utility.
+
+The SQLite3 CLI was used only for independent verification on the development machine.
+
+## 22. Additional Project Cleanup
+
+- Simplified `.gitignore`.
+- Excluded the entire IntelliJ configuration directory.
+- Excluded generated SQLite databases and backups.
+- Excluded temporary SQL comparison files.
+- Removed temporary database comparison files after successful verification.
+- Preserved the original SQL dataset.
+- Preserved local database backups.
+- Added the `verify` command to the application help menu.
+- Updated project documentation to reflect the revised build and preparation process.
+
+## 23. Updated Implementation Status
+
+| Component | Status |
+|---|---|
+| Relational database tables | 12 |
+| Total database records | 586,568 |
+| Analytical queries | 10 |
+| SQL Server migration | Completed |
+| Database population | Completed |
+| Database clearing | Completed |
+| Database repopulation | Completed |
+| Record count verification | Completed |
+| Maven-independent compilation | Passed |
+| Maven-independent execution | Passed |
+| Java-based data preparation | Passed |
+| SQLite integrity verification | Passed |
+| Identical SQLite database contents | Verified |
+| Aviary environment investigation | Completed |
+| Full execution on Aviary | Pending |
+| Independent grader database access | Pending |
+| Final documentation | Pending final Aviary verification |
 
 *Developed for COMP 3380 — University of Manitoba.*
