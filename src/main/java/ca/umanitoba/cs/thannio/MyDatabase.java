@@ -431,7 +431,7 @@ public class MyDatabase {
                        AS avg_shooting
             FROM [thannio].[Team_Attributes]
             GROUP BY team_api_id
-        ),
+        ),git
         Team_Goals AS (
             SELECT home_team_api_id AS team_api_id,
                    home_team_goal AS goals
